@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Cleverex — completing Salesforce connection</title>
+</head>
+<body style="font-family: -apple-system, system-ui, sans-serif; display:flex; align-items:center; justify-content:center; height:90vh; color:#333">
+<div style="text-align:center; max-width:460px">
+  <p id="msg">Completing Salesforce connection…</p>
+  <p style="font-size:12px; color:#888">Cleverex OAuth relay — this page only forwards Salesforce's response back to your Cleverex instance. It stores nothing.</p>
+</div>
+<script>
+(function () {
+  "use strict";
+  var msg = document.getElementById("msg");
+  function fail(m) { msg.textContent = m; msg.style.color = "#dc2626"; }
+
+  var qs = new URLSearchParams(location.search);
+  var state = qs.get("state");
+  if (!state) { return fail("Missing state parameter — restart the connection from your Cleverex dashboard."); }
+
+  var payload;
+  try {
+    var b64 = state.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) { b64 += "="; }
+    payload = JSON.parse(atob(b64));
+  } catch (e) {
+    return fail("Invalid state parameter — restart the connection from your Cleverex dashboard.");
+  }
+
+  var r = payload && payload.r;
+  var pathOk = typeof r === "string" && /\/api\/salesforce\/oauth\/callback$/.test(r.split("?")[0].split("#")[0]);
+  var originOk = typeof r === "string" && (/^https:\/\//.test(r) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(r));
+  if (!pathOk || !originOk) {
+    return fail("Invalid return address — restart the connection from your Cleverex dashboard.");
+  }
+
+  location.replace(r + (r.indexOf("?") >= 0 ? "&" : "?") + qs.toString());
+})();
+</script>
+</body>
+</html>
